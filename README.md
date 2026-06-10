@@ -153,22 +153,7 @@ This project directly addresses **SDG 13: Climate Action** by:
 - **Evidence:** Add the required screenshots in the `screenshots/` folder and embed them in your final document.
 - **README:** This `README.md` should contain the live project link, run instructions, and screenshot thumbnails.
 
-## 📌 Repository Link (Paste your public GitHub URL below)
 
-https://github.com/YOUR_USERNAME/YOUR_REPO
-
-
----
-
-## 👩‍💻 Author
-
-**Your Name Here**
-Lenovo LEAP Program — AI Capstone Project
-SDG 13: Climate Action
-
----
-
-## 📄 License
 
 MIT License — Free to use and modify for educational purposes.
 

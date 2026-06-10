@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoAI — AI Carbon Footprint Tracker | SDG 13 Climate Action</title>
+  <meta name="description" content="EcoAI uses artificial intelligence to track your personal carbon footprint, analyze emission patterns, and deliver personalized green-living recommendations to help you fight climate change." />
+  <meta name="keywords" content="carbon footprint, AI, climate action, SDG 13, sustainability, green living, CO2 tracker" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <!-- Firebase SDKs (v10 modular via compat CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- EcoAI Firebase Config (fill in your credentials) -->
+  <script src="firebase-config.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/png" href="leaf_icon.png" />
+</head>
+<body>
+
+  <!-- ════════════════════════════════ SIDEBAR ═══════════════════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <img src="leaf_icon.png" alt="EcoAI Logo" class="logo-img" />
+      <div class="logo-text">
+        <span class="logo-name">EcoAI</span>
+        <span class="logo-tagline">Climate Intelligence</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-section="dashboard" id="nav-dashboard">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-section="log" id="nav-log">
+        <i data-lucide="plus-circle"></i>
+        <span>Log Activity</span>
+      </a>
+      <a href="#" class="nav-item" data-section="analytics" id="nav-analytics">
+        <i data-lucide="bar-chart-3"></i>
+        <span>Analytics</span>
+      </a>
+      <a href="#" class="nav-item" data-section="ai-tips" id="nav-ai-tips">
+        <i data-lucide="sparkles"></i>
+        <span>AI Green Tips</span>
+      </a>
+      <a href="#" class="nav-item" data-section="goals" id="nav-goals">
+        <i data-lucide="target"></i>
+        <span>Goals & Challenges</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sdg-badge">
+        <span class="sdg-number">SDG 13</span>
+        <span class="sdg-label">Climate Action</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ════════════════════════════════ MAIN CONTENT ═══════════════════════════ -->
+  <main class="main-content">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle sidebar">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="page-title-area">
+          <h1 id="pageTitle">Dashboard</h1>
+          <p id="pageSubtitle">Your real-time carbon intelligence overview</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="date-display" id="dateDisplay"></div>
+
+        <!-- Auth state: shows login btn when logged out, avatar menu when logged in -->
+        <div id="authGuestBtn" class="auth-guest-btn" onclick="showAuthModal()" title="Sign in to save your data">
+          <i data-lucide="log-in"></i>
+          <span>Sign In</span>
+        </div>
+
+        <div id="userMenuWrap" class="user-menu-wrap" style="display:none">
+          <div class="user-avatar" id="userAvatarBtn" onclick="toggleUserMenu()" title="Account">
+            <span id="userInitials">?</span>
+          </div>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="user-dropdown-name" id="userDropdownName">—</div>
+            <div class="user-dropdown-email" id="userDropdownEmail">—</div>
+            <hr class="dropdown-divider" />
+            <button class="dropdown-item" onclick="signOut()">
+              <i data-lucide="log-out"></i> Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ──────────────── SECTION: DASHBOARD ──────────────── -->
+    <section class="section active" id="section-dashboard">
+
+      <!-- Score cards row -->
+      <div class="cards-grid">
+        <div class="stat-card primary-card">
+          <div class="stat-card-header">
+            <span class="stat-label">Today's Footprint</span>
+            <span class="stat-icon green"><i data-lucide="leaf"></i></span>
+          </div>
+          <div class="stat-value" id="todayScore">8.4</div>
+          <div class="stat-unit">kg CO₂e</div>
+          <div class="stat-change positive">↓ 12% vs yesterday</div>
+          <div class="gauge-bar">
+            <div class="gauge-fill" style="width: 42%"></div>
+          </div>
+          <div class="gauge-labels">
+              <span>0</span><span>World Avg: 12</span><span>20 kg</span>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-label">Weekly Total</span>
+            <span class="stat-icon yellow"><i data-lucide="calendar"></i></span>
+          </div>
+          <div class="stat-value" id="weeklyScore">54.7</div>
+          <div class="stat-unit">kg CO₂e this week</div>
+          <div class="stat-change positive">↓ 8% vs last week</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-label">Trees Equivalent</span>
+            <span class="stat-icon blue"><i data-lucide="trees"></i></span>
+          </div>
+          <div class="stat-value" id="treesValue">4.6</div>
+          <div class="stat-unit">trees needed to offset</div>
+          <div class="stat-change neutral">annual estimate</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-label">AI Score</span>
+            <span class="stat-icon purple"><i data-lucide="brain"></i></span>
+          </div>
+          <div class="stat-value" id="aiScore">72</div>
+          <div class="stat-unit">/ 100 Eco-Rating</div>
+          <div class="stat-change positive">↑ 5 pts this month</div>
+        </div>
+      </div>
+
+      <!-- Breakdown + Mini Chart -->
+      <div class="two-col-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Emission Breakdown</h2>
+            <span class="card-tag">Today</span>
+          </div>
+          <canvas id="breakdownChart" height="220"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Activity Log</h2>
+            <button class="btn-sm" id="quickLogBtn" onclick="switchSection('log')">+ Add</button>
+          </div>
+          <div class="activity-list" id="activityList">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- AI insight banner -->
+      <div class="ai-insight-banner" id="dashboardAIInsight">
+        <div class="ai-icon-wrap"><i data-lucide="sparkles"></i></div>
+        <div class="ai-insight-text">
+          <strong>AI Insight:</strong>
+          <span id="insightText">Analyzing your patterns… hold on.</span>
+        </div>
+        <button class="btn-outline-sm" onclick="switchSection('ai-tips')">See All Tips →</button>
+      </div>
+
+    </section>
+
+    <!-- ──────────────── SECTION: LOG ACTIVITY ──────────────── -->
+    <section class="section" id="section-log">
+      <div class="log-grid">
+
+        <!-- Transport -->
+        <div class="card log-card">
+          <div class="card-header">
+            <h2><i data-lucide="car" class="inline-icon"></i> Transport</h2>
+          </div>
+          <div class="form-group">
+            <label for="transportType">Mode of Transport</label>
+            <select id="transportType" class="form-control">
+              <option value="car-petrol">Car (Petrol)</option>
+              <option value="car-diesel">Car (Diesel)</option>
+              <option value="car-ev">Electric Car</option>
+              <option value="bus">Bus</option>
+              <option value="metro">Metro / Train</option>
+              <option value="bike">Bicycle / Walk</option>
+              <option value="flight">Flight</option>
+              <option value="two-wheeler">Two-Wheeler (Petrol)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="transportKm">Distance (km)</label>
+            <input type="number" id="transportKm" class="form-control" placeholder="e.g. 15" min="0" />
+          </div>
+          <button class="btn-primary" id="logTransportBtn">Log Transport</button>
+          <div class="log-result" id="transportResult"></div>
+        </div>
+
+        <!-- Diet -->
+        <div class="card log-card">
+          <div class="card-header">
+            <h2><i data-lucide="utensils" class="inline-icon"></i> Diet & Food</h2>
+          </div>
+          <div class="form-group">
+            <label for="mealType">Meal Type</label>
+            <select id="mealType" class="form-control">
+              <option value="vegan">Vegan Meal</option>
+              <option value="vegetarian">Vegetarian Meal</option>
+              <option value="chicken">Chicken / Poultry</option>
+              <option value="beef">Beef / Lamb</option>
+              <option value="fish">Fish / Seafood</option>
+              <option value="processed">Processed / Fast Food</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="mealServings">Servings</label>
+            <input type="number" id="mealServings" class="form-control" placeholder="e.g. 2" min="1" max="10" />
+          </div>
+          <button class="btn-primary" id="logMealBtn">Log Meal</button>
+          <div class="log-result" id="mealResult"></div>
+        </div>
+
+        <!-- Energy -->
+        <div class="card log-card">
+          <div class="card-header">
+            <h2><i data-lucide="zap" class="inline-icon"></i> Home Energy</h2>
+          </div>
+          <div class="form-group">
+            <label for="energyType">Energy Source</label>
+            <select id="energyType" class="form-control">
+              <option value="grid">Grid Electricity</option>
+              <option value="solar">Solar Energy</option>
+              <option value="lpg">LPG / Cooking Gas</option>
+              <option value="ac">Air Conditioning</option>
+              <option value="heater">Electric Heater</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="energyUnits">Units (kWh or hours)</label>
+            <input type="number" id="energyUnits" class="form-control" placeholder="e.g. 5" min="0" />
+          </div>
+          <button class="btn-primary" id="logEnergyBtn">Log Energy</button>
+          <div class="log-result" id="energyResult"></div>
+        </div>
+
+        <!-- Shopping -->
+        <div class="card log-card">
+          <div class="card-header">
+            <h2><i data-lucide="shopping-bag" class="inline-icon"></i> Shopping & Waste</h2>
+          </div>
+          <div class="form-group">
+            <label for="shoppingType">Category</label>
+            <select id="shoppingType" class="form-control">
+              <option value="clothing">Clothing / Fashion</option>
+              <option value="electronics">Electronics</option>
+              <option value="plastic">Single-use Plastic</option>
+              <option value="paper">Paper / Cardboard</option>
+              <option value="recycled">Recycled Goods</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="shoppingItems">Number of Items</label>
+            <input type="number" id="shoppingItems" class="form-control" placeholder="e.g. 1" min="1" />
+          </div>
+          <button class="btn-primary" id="logShoppingBtn">Log Purchase</button>
+          <div class="log-result" id="shoppingResult"></div>
+        </div>
+
+      </div>
+
+      <!-- Today's log summary -->
+      <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-header">
+          <h2>Today's Log Summary</h2>
+          <button class="btn-sm danger" id="clearLogBtn">Clear All</button>
+        </div>
+        <div class="log-summary-table" id="logSummaryTable">
+          <p class="empty-state"><i data-lucide="inbox"></i> No activities logged yet. Add your first entry above!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ──────────────── SECTION: ANALYTICS ──────────────── -->
+    <section class="section" id="section-analytics">
+      <div class="analytics-grid">
+        <div class="card wide-card">
+          <div class="card-header">
+            <h2>Weekly CO₂ Trend</h2>
+            <div class="chart-toggle">
+              <button class="toggle-btn active" id="btnWeekly" onclick="setChartPeriod('weekly')">Week</button>
+              <button class="toggle-btn" id="btnMonthly" onclick="setChartPeriod('monthly')">Month</button>
+            </div>
+          </div>
+          <canvas id="trendChart" height="200"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Category Heatmap</h2>
+          </div>
+          <div class="heatmap-grid" id="heatmapGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Monthly Comparison</h2>
+          </div>
+          <canvas id="comparisonChart" height="200"></canvas>
+        </div>
+
+        <div class="card wide-card">
+          <div class="card-header">
+            <h2>Emission Source Distribution</h2>
+            <span class="card-tag">Last 7 days</span>
+          </div>
+          <div class="donut-with-legend">
+            <canvas id="donutChart" height="220" style="max-width:260px"></canvas>
+            <div class="donut-legend" id="donutLegend"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ──────────────── SECTION: AI TIPS ──────────────── -->
+    <section class="section" id="section-ai-tips">
+      <div class="ai-hero">
+        <div class="ai-hero-icon"><i data-lucide="brain-circuit"></i></div>
+        <div class="ai-hero-text">
+          <h2>AI-Powered Green Recommendations</h2>
+          <p>Our machine learning engine analyzes your logged activities to generate personalized, impact-ranked suggestions just for you.</p>
+        </div>
+        <button class="btn-primary pulse" id="refreshTipsBtn">
+          <i data-lucide="refresh-cw"></i> Refresh Tips
+        </button>
+      </div>
+
+      <div class="tips-grid" id="tipsGrid">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- AI Chat -->
+      <div class="card ai-chat-card">
+        <div class="card-header">
+          <h2><i data-lucide="message-square" class="inline-icon"></i> Ask EcoAI Assistant</h2>
+          <span class="ai-badge">AI</span>
+        </div>
+        <div class="chat-window" id="chatWindow">
+          <div class="chat-msg ai-msg">
+            <div class="chat-avatar"><i data-lucide="leaf"></i></div>
+            <div class="chat-bubble">Hi! I'm EcoAI 🌿 Ask me anything about reducing your carbon footprint, sustainable living, or climate action!</div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" class="form-control" placeholder="e.g. How can I reduce my transport emissions?" />
+          <button class="btn-primary" id="chatSendBtn">
+            <i data-lucide="send"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ──────────────── SECTION: GOALS & CHALLENGES ──────────────── -->
+    <section class="section" id="section-goals">
+
+      <!-- Set Goal -->
+      <div class="two-col-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2><i data-lucide="target" class="inline-icon"></i> Set Monthly Goal</h2>
+          </div>
+          <div class="form-group">
+            <label for="goalTarget">Monthly CO₂ Target (kg)</label>
+            <input type="number" id="goalTarget" class="form-control" placeholder="e.g. 200" min="10" />
+          </div>
+          <div class="form-group">
+            <label for="goalName">Goal Label</label>
+            <input type="text" id="goalName" class="form-control" placeholder="e.g. Go Green June" />
+          </div>
+          <button class="btn-primary" id="setGoalBtn">Set Goal</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Active Goal Progress</h2>
+          </div>
+          <div class="goal-progress-display" id="goalProgressDisplay">
+            <p class="empty-state"><i data-lucide="target"></i> No active goal. Set one to start tracking!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Challenges -->
+      <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-header">
+          <h2><i data-lucide="trophy" class="inline-icon"></i> Weekly Challenges</h2>
+          <span class="card-tag">Gamified</span>
+        </div>
+        <div class="challenges-grid" id="challengesGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Leaderboard -->
+      <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-header">
+          <h2><i data-lucide="users" class="inline-icon"></i> Community Leaderboard</h2>
+          <span class="card-tag">This Week</span>
+        </div>
+        <div class="leaderboard" id="leaderboardList">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ════════════════════ Notification Toast ═════════════════════ -->
+  <div class="toast" id="toast">
+    <i data-lucide="check-circle"></i>
+    <span id="toastMessage">Activity logged!</span>
+  </div>
+
+  <!-- ════════════════════ Loading Overlay ════════════════════════ -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Connecting to EcoAI…</div>
+  </div>
+
+  <!-- ════════════════════ Auth Modal ════════════════════════════ -->
+  <div class="modal-backdrop" id="authModalBackdrop" onclick="hideAuthModal(event)">
+    <div class="auth-modal" id="authModal">
+      <div class="auth-modal-logo">
+        <img src="leaf_icon.png" alt="EcoAI" class="auth-logo-img" />
+        <span class="auth-logo-name">EcoAI</span>
+      </div>
+      <h2 class="auth-modal-title" id="authModalTitle">Welcome Back 🌿</h2>
+      <p class="auth-modal-sub" id="authModalSub">Sign in to save and sync your carbon data across devices.</p>
+
+      <!-- Error message -->
+      <div class="auth-error" id="authError" style="display:none"></div>
+
+      <!-- Email / Password form -->
+      <div class="auth-form">
+        <div class="form-group">
+          <label for="authEmail">Email</label>
+          <input type="email" id="authEmail" class="form-control" placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="form-group" id="authNameGroup" style="display:none">
+          <label for="authName">Display Name</label>
+          <input type="text" id="authName" class="form-control" placeholder="Your name" autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">Password</label>
+          <input type="password" id="authPassword" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button class="btn-primary auth-submit-btn" id="authSubmitBtn" onclick="handleAuthSubmit()">
+          Sign In
+        </button>
+      </div>
+
+      <div class="auth-divider"><span>or</span></div>
+
+      <!-- Google Sign-In -->
+      <button class="google-signin-btn" onclick="signInWithGoogle()">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+          <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
+          <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
+          <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <!-- Toggle login/signup -->
+      <p class="auth-toggle-text">
+        <span id="authToggleText">Don't have an account?</span>
+        <button class="auth-toggle-btn" id="authToggleBtn" onclick="toggleAuthMode()">Sign Up</button>
+      </p>
+
+      <button class="auth-close-btn" onclick="hideAuthModal()" aria-label="Close">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
